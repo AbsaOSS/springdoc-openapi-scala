@@ -8,18 +8,26 @@ jobs:
   code_coverage:
     name: CI check JaCoCo code-coverage
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4.1.1
-      - name: Setup Scala
-        uses: olafurpg/setup-scala@v14
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          java-version: "openjdk@1.17.0"
+          distribution: temurin
+          java-version: '17'
+      - name: Setup sbt
+        uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1.6.1
+        with:
+          disk-cache: false
       - name: Build, run tests, and generate Jacoco code coverage report for springdoc-openapi-scala (all subversions)
         run: sbt jacoco
       - name: Add coverage to PR for springdoc-openapi-scala-1
         id: jacoco1
-        uses: madrapps/jacoco-report@v1.6.1
+        uses: madrapps/jacoco-report@e51ce1f46f7f8b5331593f935e59cbaf44b84920 # v1.8.0
         with:
           paths: >
             ${{ github.workspace }}/library/target/1-jvm-2.12/jacoco/report/jacoco.xml
@@ -31,7 +39,7 @@ jobs:
           debug-mode: true
       - name: Add coverage to PR for springdoc-openapi-scala-2
         id: jacoco2
-        uses: madrapps/jacoco-report@v1.6.1
+        uses: madrapps/jacoco-report@e51ce1f46f7f8b5331593f935e59cbaf44b84920 # v1.8.0
         with:
           paths: >
             ${{ github.workspace }}/library/target/2-jvm-2.12/jacoco/report/jacoco.xml
@@ -51,13 +59,13 @@ jobs:
           echo "Changed Files coverage ${{ steps.jacoco2.outputs.coverage-changed-files }}"
       - name: Fail PR if changed files coverage is less than 80% for springdoc-openapi-scala-1
         if: ${{ steps.jacoco1.outputs.coverage-changed-files < 80.0 }}
-        uses: actions/github-script@v7.0.1
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             core.setFailed('Changed files coverage is less than 80%!')
       - name: Fail PR if changed files coverage is less than 80% for springdoc-openapi-scala-2
         if: ${{ steps.jacoco2.outputs.coverage-changed-files < 80.0 }}
-        uses: actions/github-script@v7.0.1
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             core.setFailed('Changed files coverage is less than 80%!')
