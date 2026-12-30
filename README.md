@@ -16,7 +16,7 @@ This library aims to avoid pollution of the model by custom annotations and depe
 
 ## Features
 - all parameters of a `case class` are automatically recognized without any custom annotations
-- all parameters of a `case class` that have a type different from `Option` are marked as required
+- parameters of a `case class` are marked as required only if they are neither `Option` nor constructor-defaulted
 - Spring endpoints returning Unit are "No Content"
 - support for basic Scala collections (`Map`, `Seq`, `Set`, `Array`) as types of `case class` parameters
 - only top-level case classes need to be registered, child case classes are then recursively registered
@@ -159,6 +159,21 @@ class ExampleController @Autowired()(openAPIModelRegistration: OpenAPIModelRegis
   
 }
 ```
+
+### Constructor defaults and required properties
+
+Properties with a Scala constructor default are included in the schema but omitted from its `required` list,
+just like `Option` properties. For example:
+
+```scala
+case class SearchRequest(query: String, distinctOutput: Boolean = false, limit: Option[Int])
+```
+
+Only `query` is required. This also applies to automatically registered nested case classes.
+Default expressions are not evaluated, and OpenAPI `default` values are not populated.
+
+This is schema generation only: configure your JSON decoder to accept omitted defaulted properties as well.
+For example, Circe generic-extras requires `Configuration.withDefaults` with `deriveConfiguredDecoder`.
 
 ### Adding support for custom types
 To add support for custom types (or overwrite handling of any type supported by the library) 

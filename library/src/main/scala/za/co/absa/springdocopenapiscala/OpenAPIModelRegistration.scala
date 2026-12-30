@@ -98,6 +98,9 @@ class OpenAPIModelRegistration(
   private def handleCaseType(tpe: Type): Schema[_] = {
     val name = tpe.typeSymbol.name.toString.trim
     val schema = new ObjectSchema
+    val defaultedFieldNames = tpe.typeSymbol.asClass.primaryConstructor.asMethod.paramLists.flatten.collect {
+      case parameter if parameter.asTerm.isParamWithDefault => parameter.name.toString.trim
+    }.toSet
     val fields = tpe.decls.collect {
       case field: TermSymbol if field.isVal => field
     }
@@ -106,7 +109,7 @@ class OpenAPIModelRegistration(
       val childSchema = handleType(f.typeSignature)
       schema.addProperty(fieldName, childSchema)
       val isOption = f.typeSignature <:< typeOf[Option[_]]
-      if (!isOption) schema.addRequiredItem(fieldName)
+      if (!isOption && !defaultedFieldNames.contains(fieldName)) schema.addRequiredItem(fieldName)
     }
 
     registerAsReference(name, schema)

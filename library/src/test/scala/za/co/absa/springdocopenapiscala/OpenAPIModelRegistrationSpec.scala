@@ -61,6 +61,27 @@ class OpenAPIModelRegistrationSpec extends AnyFlatSpec {
     e: Option[ZonedDateTime]
   )
 
+  private case class ConstructorDefaults(
+    required: String,
+    distinctOutput: Boolean = false,
+    label: String = "output",
+    values: Seq[Int] = Seq.empty,
+    child: ChildChildCaseClass = ChildChildCaseClass("default"),
+    optional: Option[Int] = Some(42),
+    optionalWithoutDefault: Option[String]
+  ) {
+    val bodyField: Int = 42
+  }
+
+  private case class OnlyConstructorDefaults(
+    distinctOutput: Boolean = false,
+    computed: String = throw new IllegalStateException("Default must not be evaluated during registration")
+  )
+
+  private case class MultipleParameterLists(required: String)(val defaulted: Int = required.length)
+
+  private case class ParentWithConstructorDefaults(child: ConstructorDefaults)
+
   private case class ChildChildCaseClass(a: String)
 
   private case class ChildCaseClass(a: String, b: Int, child: ChildChildCaseClass)
@@ -249,6 +270,50 @@ class OpenAPIModelRegistrationSpec extends AnyFlatSpec {
     assertTypeAndFormatAreAsExpected(actualSchemas, "ParentCaseClass", "object")
     assertRefIsAsExpected(actualSchemas, "ParentCaseClass.child", "#/components/schemas/ChildCaseClass")
     assertTypeAndFormatAreAsExpected(actualSchemas, "ParentCaseClass.other", "string")
+  }
+
+  it should "omit constructor-defaulted and Option fields from required while preserving their schemas" in {
+    val components = new Components
+    val openAPIModelRegistration = new OpenAPIModelRegistration(components)
+
+    openAPIModelRegistration.register[ParentWithConstructorDefaults]()
+
+    val actualSchemas = components.getSchemas
+    val schema = actualSchemas.get("ConstructorDefaults")
+
+    assert(schema.getRequired.asScala.toSet === Set("required", "bodyField"))
+    assert(schema.getProperties.keySet.asScala.toSet === Set(
+      "required", "distinctOutput", "label", "values", "child", "optional", "optionalWithoutDefault", "bodyField"
+    ))
+    assertTypeAndFormatAreAsExpected(actualSchemas, "ConstructorDefaults.distinctOutput", "boolean")
+    assertTypeAndFormatAreAsExpected(actualSchemas, "ConstructorDefaults.label", "string")
+    assertTypeAndFormatAreAsExpected(actualSchemas, "ConstructorDefaults.values", "array")
+    assertRefIsAsExpected(actualSchemas, "ConstructorDefaults.child", "#/components/schemas/ChildChildCaseClass")
+    assertTypeAndFormatAreAsExpected(actualSchemas, "ConstructorDefaults.optional", "integer", Some("int32"))
+    assert(actualSchemas.get("ParentWithConstructorDefaults").getRequired.asScala === Seq("child"))
+    assert(actualSchemas.get("ChildChildCaseClass").getRequired.asScala === Seq("a"))
+  }
+
+  it should "leave required unset when all fields have defaults without evaluating default expressions" in {
+    val components = new Components
+    val openAPIModelRegistration = new OpenAPIModelRegistration(components)
+
+    openAPIModelRegistration.register[OnlyConstructorDefaults]()
+
+    val schema = components.getSchemas.get("OnlyConstructorDefaults")
+    assert(schema.getRequired === null)
+    assert(schema.getProperties.keySet.asScala.toSet === Set("distinctOutput", "computed"))
+  }
+
+  it should "recognize defaults in later constructor parameter lists" in {
+    val components = new Components
+    val openAPIModelRegistration = new OpenAPIModelRegistration(components)
+
+    openAPIModelRegistration.register[MultipleParameterLists]()
+
+    val schema = components.getSchemas.get("MultipleParameterLists")
+    assert(schema.getRequired.asScala === Seq("required"))
+    assertTypeAndFormatAreAsExpected(components.getSchemas, "MultipleParameterLists.defaulted", "integer", Some("int32"))
   }
 
   it should "make Seq, Set, and Array an OpenAPI array type" in {
