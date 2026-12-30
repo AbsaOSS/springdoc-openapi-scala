@@ -250,9 +250,6 @@ This setting also applies to automatically registered nested case classes.
 Default expressions are not evaluated, and OpenAPI `default` values are not populated.
 Here, optional means omitted from `required`, not nullable.
 
-This is schema generation only: configure your JSON decoder to accept omitted defaulted properties as well.
-For example, Circe generic-extras requires `Configuration.withDefaults` with `deriveConfiguredDecoder`.
-
 #### sumADTsShape
 This config property sets how sum ADTs are registered. It has two possible values:
 - `RegistrationConfig.SumADTsShape.WithoutDiscriminator` - default option, doesn't add discriminators
