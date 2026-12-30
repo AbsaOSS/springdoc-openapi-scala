@@ -238,19 +238,7 @@ val registration = OpenAPIModelRegistration(
 #### markDefaultedPropertiesAsOptional
 
 By default (`false`), all non-`Option` properties are required, including properties with Scala constructor defaults.
-To omit constructor-defaulted properties from `required`, explicitly enable
-`markDefaultedPropertiesAsOptional` when constructing a `Bundle`:
-
-```scala
-import za.co.absa.springdocopenapiscala.{Bundle, OpenAPIModelRegistration}
-
-val bundle = new Bundle(
-  registrationConfig = OpenAPIModelRegistration.RegistrationConfig(markDefaultedPropertiesAsOptional = true)
-)
-```
-
-The same configuration can be passed as `config` when constructing `OpenAPIModelRegistration` directly.
-With this setting enabled, properties with a constructor default are included in the schema but omitted from
+With this setting enabled (`true`), properties with a constructor default are included in the schema but omitted from
 its `required` list, just like `Option` properties. For example:
 
 ```scala
