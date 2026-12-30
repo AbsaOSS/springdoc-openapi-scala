@@ -161,36 +161,6 @@ class ExampleController @Autowired()(openAPIModelRegistration: OpenAPIModelRegis
 }
 ```
 
-### Constructor defaults and required properties
-
-By default, all non-`Option` properties remain required, including properties with Scala constructor defaults,
-preserving existing schema behavior. To omit constructor-defaulted properties from `required`, explicitly enable
-`markDefaultedPropertiesAsOptional` when constructing a `Bundle`:
-
-```scala
-import za.co.absa.springdocopenapiscala.{Bundle, OpenAPIModelRegistration}
-
-val bundle = new Bundle(
-  registrationConfig = OpenAPIModelRegistration.RegistrationConfig(markDefaultedPropertiesAsOptional = true)
-)
-```
-
-The same configuration can be passed as `config` when constructing `OpenAPIModelRegistration` directly.
-With this setting enabled, properties with a constructor default are included in the schema but omitted from
-its `required` list, just like `Option` properties. For example:
-
-```scala
-case class SearchRequest(query: String, distinctOutput: Boolean = false, limit: Option[Int])
-```
-
-Only `query` is required with `markDefaultedPropertiesAsOptional = true`; by default, `distinctOutput` is required as well.
-This setting also applies to automatically registered nested case classes.
-Default expressions are not evaluated, and OpenAPI `default` values are not populated.
-Here, optional means omitted from `required`, not nullable.
-
-This is schema generation only: configure your JSON decoder to accept omitted defaulted properties as well.
-For example, Circe generic-extras requires `Configuration.withDefaults` with `deriveConfiguredDecoder`.
-
 ### Adding support for custom types
 To add support for custom types (or overwrite handling of any type supported by the library) 
 one can create a custom `ExtraTypesHandler` and provide it when creating a `Bundle`.
@@ -247,7 +217,8 @@ adds it to `Components` so that it can be referenced by name `CustomClass`,
 and returns reference to that object.
 
 ### Registration configuration
-It is possible to further customize registration by providing custom `RegistrationConfig` to `OpenAPIModelRegistration`.
+It is possible to further customize registration by providing custom `RegistrationConfig` as `config` to
+`OpenAPIModelRegistration` or as `registrationConfig` to `Bundle`.
 
 #### Example
 ```scala
@@ -263,6 +234,36 @@ val registration = OpenAPIModelRegistration(
   )
 )
 ```
+
+#### markDefaultedPropertiesAsOptional
+
+By default (`false`), all non-`Option` properties remain required, including properties with Scala constructor defaults,
+preserving existing schema behavior. To omit constructor-defaulted properties from `required`, explicitly enable
+`markDefaultedPropertiesAsOptional` when constructing a `Bundle`:
+
+```scala
+import za.co.absa.springdocopenapiscala.{Bundle, OpenAPIModelRegistration}
+
+val bundle = new Bundle(
+  registrationConfig = OpenAPIModelRegistration.RegistrationConfig(markDefaultedPropertiesAsOptional = true)
+)
+```
+
+The same configuration can be passed as `config` when constructing `OpenAPIModelRegistration` directly.
+With this setting enabled, properties with a constructor default are included in the schema but omitted from
+its `required` list, just like `Option` properties. For example:
+
+```scala
+case class SearchRequest(query: String, distinctOutput: Boolean = false, limit: Option[Int])
+```
+
+Only `query` is required with `markDefaultedPropertiesAsOptional = true`; by default, `distinctOutput` is required as well.
+This setting also applies to automatically registered nested case classes.
+Default expressions are not evaluated, and OpenAPI `default` values are not populated.
+Here, optional means omitted from `required`, not nullable.
+
+This is schema generation only: configure your JSON decoder to accept omitted defaulted properties as well.
+For example, Circe generic-extras requires `Configuration.withDefaults` with `deriveConfiguredDecoder`.
 
 #### sumADTsShape
 This config property sets how sum ADTs are registered. It has two possible values:
