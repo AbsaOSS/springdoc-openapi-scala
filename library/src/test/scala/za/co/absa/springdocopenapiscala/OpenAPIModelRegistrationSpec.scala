@@ -276,7 +276,7 @@ class OpenAPIModelRegistrationSpec extends AnyFlatSpec {
     val components = new Components
     val openAPIModelRegistration = new OpenAPIModelRegistration(
       components,
-      config = RegistrationConfig(useConstructorDefaults = true)
+      config = RegistrationConfig(markDefaultedPropertiesAsOptional = true)
     )
 
     openAPIModelRegistration.register[ParentWithConstructorDefaults]()
@@ -301,7 +301,7 @@ class OpenAPIModelRegistrationSpec extends AnyFlatSpec {
     val components = new Components
     val openAPIModelRegistration = new OpenAPIModelRegistration(
       components,
-      config = RegistrationConfig(useConstructorDefaults = true)
+      config = RegistrationConfig(markDefaultedPropertiesAsOptional = true)
     )
 
     openAPIModelRegistration.register[OnlyConstructorDefaults]()
@@ -315,7 +315,7 @@ class OpenAPIModelRegistrationSpec extends AnyFlatSpec {
     val components = new Components
     val openAPIModelRegistration = new OpenAPIModelRegistration(
       components,
-      config = RegistrationConfig(useConstructorDefaults = true)
+      config = RegistrationConfig(markDefaultedPropertiesAsOptional = true)
     )
 
     openAPIModelRegistration.register[MultipleParameterLists]()
@@ -326,7 +326,7 @@ class OpenAPIModelRegistrationSpec extends AnyFlatSpec {
   }
 
   it should "keep constructor-defaulted non-Option fields required by default or when explicitly disabled" in {
-    Seq(RegistrationConfig(), RegistrationConfig(useConstructorDefaults = false)).foreach { config =>
+    Seq(RegistrationConfig(), RegistrationConfig(markDefaultedPropertiesAsOptional = false)).foreach { config =>
       val components = new Components
       val openAPIModelRegistration = new OpenAPIModelRegistration(components, config = config)
 
