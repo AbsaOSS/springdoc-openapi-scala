@@ -16,7 +16,8 @@ This library aims to avoid pollution of the model by custom annotations and depe
 
 ## Features
 - all parameters of a `case class` are automatically recognized without any custom annotations
-- parameters of a `case class` are marked as required only if they are neither `Option` nor constructor-defaulted
+- all parameters of a `case class` that have a type different from `Option` are marked as required by default
+- opt-in support for omitting constructor-defaulted parameters from required properties
 - Spring endpoints returning Unit are "No Content"
 - support for basic Scala collections (`Map`, `Seq`, `Set`, `Array`) as types of `case class` parameters
 - only top-level case classes need to be registered, child case classes are then recursively registered
@@ -162,14 +163,28 @@ class ExampleController @Autowired()(openAPIModelRegistration: OpenAPIModelRegis
 
 ### Constructor defaults and required properties
 
-Properties with a Scala constructor default are included in the schema but omitted from its `required` list,
-just like `Option` properties. For example:
+By default, all non-`Option` properties remain required, including properties with Scala constructor defaults,
+preserving existing schema behavior. To omit constructor-defaulted properties from `required`, explicitly enable
+`useConstructorDefaults` when constructing a `Bundle`:
+
+```scala
+import za.co.absa.springdocopenapiscala.{Bundle, OpenAPIModelRegistration}
+
+val bundle = new Bundle(
+  registrationConfig = OpenAPIModelRegistration.RegistrationConfig(useConstructorDefaults = true)
+)
+```
+
+The same configuration can be passed as `config` when constructing `OpenAPIModelRegistration` directly.
+With this setting enabled, properties with a constructor default are included in the schema but omitted from
+its `required` list, just like `Option` properties. For example:
 
 ```scala
 case class SearchRequest(query: String, distinctOutput: Boolean = false, limit: Option[Int])
 ```
 
-Only `query` is required. This also applies to automatically registered nested case classes.
+Only `query` is required with `useConstructorDefaults = true`; by default, `distinctOutput` is required as well.
+This setting also applies to automatically registered nested case classes.
 Default expressions are not evaluated, and OpenAPI `default` values are not populated.
 
 This is schema generation only: configure your JSON decoder to accept omitted defaulted properties as well.

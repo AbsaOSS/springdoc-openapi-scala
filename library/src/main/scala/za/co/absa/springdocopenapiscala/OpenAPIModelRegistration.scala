@@ -109,7 +109,8 @@ class OpenAPIModelRegistration(
       val childSchema = handleType(f.typeSignature)
       schema.addProperty(fieldName, childSchema)
       val isOption = f.typeSignature <:< typeOf[Option[_]]
-      if (!isOption && !defaultedFieldNames.contains(fieldName)) schema.addRequiredItem(fieldName)
+      val hasDefault = config.useConstructorDefaults && defaultedFieldNames.contains(fieldName)
+      if (!isOption && !hasDefault) schema.addRequiredItem(fieldName)
     }
 
     registerAsReference(name, schema)
@@ -287,9 +288,11 @@ object OpenAPIModelRegistration {
    *  Configuration of the registration class.
    *
    *  @param sumADTsShape how sum ADTs should be registered (with or without discriminator)
+   *  @param useConstructorDefaults whether constructor-defaulted properties should be omitted from required
    */
   case class RegistrationConfig(
-    sumADTsShape: RegistrationConfig.SumADTsShape = RegistrationConfig.SumADTsShape.WithoutDiscriminator
+    sumADTsShape: RegistrationConfig.SumADTsShape = RegistrationConfig.SumADTsShape.WithoutDiscriminator,
+    useConstructorDefaults: Boolean = false
   )
 
   object RegistrationConfig {

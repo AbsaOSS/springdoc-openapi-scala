@@ -25,7 +25,7 @@ import java.time.{Instant, LocalDate, LocalDateTime, LocalTime, ZonedDateTime}
 import java.util.UUID
 import scala.collection.JavaConverters._
 import scala.reflect.runtime.universe._
-import za.co.absa.springdocopenapiscala.OpenAPIModelRegistration.ExtraTypesHandling
+import za.co.absa.springdocopenapiscala.OpenAPIModelRegistration.{ExtraTypesHandling, RegistrationConfig}
 
 import java.sql.Timestamp
 
@@ -274,7 +274,10 @@ class OpenAPIModelRegistrationSpec extends AnyFlatSpec {
 
   it should "omit constructor-defaulted and Option fields from required while preserving their schemas" in {
     val components = new Components
-    val openAPIModelRegistration = new OpenAPIModelRegistration(components)
+    val openAPIModelRegistration = new OpenAPIModelRegistration(
+      components,
+      config = RegistrationConfig(useConstructorDefaults = true)
+    )
 
     openAPIModelRegistration.register[ParentWithConstructorDefaults]()
 
@@ -296,7 +299,10 @@ class OpenAPIModelRegistrationSpec extends AnyFlatSpec {
 
   it should "leave required unset when all fields have defaults without evaluating default expressions" in {
     val components = new Components
-    val openAPIModelRegistration = new OpenAPIModelRegistration(components)
+    val openAPIModelRegistration = new OpenAPIModelRegistration(
+      components,
+      config = RegistrationConfig(useConstructorDefaults = true)
+    )
 
     openAPIModelRegistration.register[OnlyConstructorDefaults]()
 
@@ -307,13 +313,33 @@ class OpenAPIModelRegistrationSpec extends AnyFlatSpec {
 
   it should "recognize defaults in later constructor parameter lists" in {
     val components = new Components
-    val openAPIModelRegistration = new OpenAPIModelRegistration(components)
+    val openAPIModelRegistration = new OpenAPIModelRegistration(
+      components,
+      config = RegistrationConfig(useConstructorDefaults = true)
+    )
 
     openAPIModelRegistration.register[MultipleParameterLists]()
 
     val schema = components.getSchemas.get("MultipleParameterLists")
     assert(schema.getRequired.asScala === Seq("required"))
     assertTypeAndFormatAreAsExpected(components.getSchemas, "MultipleParameterLists.defaulted", "integer", Some("int32"))
+  }
+
+  it should "keep constructor-defaulted non-Option fields required by default or when explicitly disabled" in {
+    Seq(RegistrationConfig(), RegistrationConfig(useConstructorDefaults = false)).foreach { config =>
+      val components = new Components
+      val openAPIModelRegistration = new OpenAPIModelRegistration(components, config = config)
+
+      openAPIModelRegistration.register[ParentWithConstructorDefaults]()
+      openAPIModelRegistration.register[OnlyConstructorDefaults]()
+
+      val actualSchemas = components.getSchemas
+      assert(actualSchemas.get("ConstructorDefaults").getRequired.asScala.toSet === Set(
+        "required", "distinctOutput", "label", "values", "child", "bodyField"
+      ))
+      assert(actualSchemas.get("OnlyConstructorDefaults").getRequired.asScala.toSet === Set("distinctOutput", "computed"))
+      assert(actualSchemas.get("ParentWithConstructorDefaults").getRequired.asScala === Seq("child"))
+    }
   }
 
   it should "make Seq, Set, and Array an OpenAPI array type" in {
