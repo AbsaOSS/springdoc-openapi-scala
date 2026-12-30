@@ -98,6 +98,9 @@ class OpenAPIModelRegistration(
   private def handleCaseType(tpe: Type): Schema[_] = {
     val name = tpe.typeSymbol.name.toString.trim
     val schema = new ObjectSchema
+    val defaultedFieldNames = tpe.typeSymbol.asClass.primaryConstructor.asMethod.paramLists.flatten.collect {
+      case parameter if parameter.asTerm.isParamWithDefault => parameter.name.toString.trim
+    }.toSet
     val fields = tpe.decls.collect {
       case field: TermSymbol if field.isVal => field
     }
@@ -106,7 +109,8 @@ class OpenAPIModelRegistration(
       val childSchema = handleType(f.typeSignature)
       schema.addProperty(fieldName, childSchema)
       val isOption = f.typeSignature <:< typeOf[Option[_]]
-      if (!isOption) schema.addRequiredItem(fieldName)
+      val hasDefault = config.markDefaultedPropertiesAsOptional && defaultedFieldNames.contains(fieldName)
+      if (!isOption && !hasDefault) schema.addRequiredItem(fieldName)
     }
 
     registerAsReference(name, schema)
@@ -284,9 +288,12 @@ object OpenAPIModelRegistration {
    *  Configuration of the registration class.
    *
    *  @param sumADTsShape how sum ADTs should be registered (with or without discriminator)
+   *  @param markDefaultedPropertiesAsOptional whether properties with Scala constructor defaults should be
+   *                                          omitted from required; does not make them nullable or evaluate defaults
    */
   case class RegistrationConfig(
-    sumADTsShape: RegistrationConfig.SumADTsShape = RegistrationConfig.SumADTsShape.WithoutDiscriminator
+    sumADTsShape: RegistrationConfig.SumADTsShape = RegistrationConfig.SumADTsShape.WithoutDiscriminator,
+    markDefaultedPropertiesAsOptional: Boolean = false
   )
 
   object RegistrationConfig {

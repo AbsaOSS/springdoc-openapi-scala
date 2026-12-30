@@ -16,7 +16,8 @@ This library aims to avoid pollution of the model by custom annotations and depe
 
 ## Features
 - all parameters of a `case class` are automatically recognized without any custom annotations
-- all parameters of a `case class` that have a type different from `Option` are marked as required
+- all parameters of a `case class` that have a type different from `Option` are marked as required by default
+- opt-in support for omitting constructor-defaulted parameters from required properties
 - Spring endpoints returning Unit are "No Content"
 - support for basic Scala collections (`Map`, `Seq`, `Set`, `Array`) as types of `case class` parameters
 - only top-level case classes need to be registered, child case classes are then recursively registered
@@ -216,7 +217,8 @@ adds it to `Components` so that it can be referenced by name `CustomClass`,
 and returns reference to that object.
 
 ### Registration configuration
-It is possible to further customize registration by providing custom `RegistrationConfig` to `OpenAPIModelRegistration`.
+It is possible to further customize registration by providing custom `RegistrationConfig` as `config` to
+`OpenAPIModelRegistration` or as `registrationConfig` to `Bundle`.
 
 #### Example
 ```scala
@@ -232,6 +234,21 @@ val registration = OpenAPIModelRegistration(
   )
 )
 ```
+
+#### markDefaultedPropertiesAsOptional
+
+By default (`false`), all non-`Option` properties are required, including properties with Scala constructor defaults.
+With this setting enabled (`true`), properties with a constructor default are included in the schema but omitted from
+its `required` list, just like `Option` properties. For example:
+
+```scala
+case class SearchRequest(query: String, distinctOutput: Boolean = false, limit: Option[Int])
+```
+
+Only `query` is required with `markDefaultedPropertiesAsOptional = true`; by default, `distinctOutput` is required as well.
+This setting also applies to automatically registered nested case classes.
+Default expressions are not evaluated, and OpenAPI `default` values are not populated.
+Here, optional means omitted from `required`, not nullable.
 
 #### sumADTsShape
 This config property sets how sum ADTs are registered. It has two possible values:
